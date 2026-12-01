@@ -3,6 +3,11 @@ Change Log
 
 All notable changes to the Tester will be documented in this file.
 
+[0.6.9] - 2026-12-01
+--------------------
+
+* 6ef3f25 - Support selecting specific test method(s) via tc_file.php::method1,method2
+
 [0.6.8] - 2026-12-01
 --------------------
 
