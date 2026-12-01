@@ -3,6 +3,12 @@ Change Log
 
 All notable changes to the Tester will be documented in this file.
 
+[0.6.8] - 2026-12-01
+--------------------
+
+* caea2bc - Drop PHPUnit2 support
+* 77f1aa8 - Expose current test method name via $_TEST["NAME"]
+
 [0.6.7] - 2026-10-14
 --------------------
 
