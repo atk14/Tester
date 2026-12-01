@@ -112,7 +112,6 @@ if(
 $_phpunit_path_ar["$HOME/.composer/vendor/phpunit"] = "../autoload.php";
 $_phpunit_path_ar["$HOME/.config/composer/vendor/phpunit"] = "../autoload.php";
 $_phpunit_path_ar["$HOME/.phpenv/versions/".preg_replace('/^(\d+\.\d+)\..*/','\1',phpversion())."/composer/vendor/phpunit"] = "../autoload.php"; // "7.2.34-21+ubuntu16.04.1+deb.sury.org+1" -> "7.2"
-$_phpunit_path_ar["/usr/share/php/PHPUnit"] = "Autoload.php";
 foreach($_phpunit_path_ar as $dir => $autoload){
 	if(file_exists($dir)) {
 		$exists = true;
@@ -122,41 +121,21 @@ foreach($_phpunit_path_ar as $dir => $autoload){
 
 $error_message = ltrim('
 ********************************************************************************************
-*  Missing dependency: PHPUnit or PHPUnit2                                                 *
+*  Missing dependency: PHPUnit                                                             *
 *  The following command may help you:                                                     *
 *                                                                                          *
 *  $ composer global require "phpunit/phpunit=~4.8|~5.7|~6.0|~7.5|~8.5|~9.6|~10.0|~11.0"   *
 *                                                                                          *
-*  or for the installation of the very old PHPUnit2 execute:                               *
-*                                                                                          *
-*  $ sudo pear install --alldeps PHPUnit2                                                  *
-*                                                                                          *
 ********************************************************************************************
 ');
 
-if($exists) {
-	// $ composer global require "phpunit/phpunit=4.8.*"
-	require("$dir/$autoload");
-	define('PHPUNIT2',false);
-	define('PHPUNIT',true);
-
-}else{
-
-	define('PHPUNIT2',true);
-	define('PHPUNIT',false);
-
-	set_include_path(get_include_path().":/usr/share/php"); // In Travis environment there are some difficulties to load the PHPUnit2... TODO: to be removed
-
-	include_once 'PHPUnit2/Framework/TestSuite.php';
-	include_once 'PHPUnit2/Framework/TestCase.php';
-	include_once 'PHPUnit2/TextUI/ResultPrinter.php';
-	include_once 'Benchmark/Timer.php';
-
-	if(!class_exists("PHPUnit2_Framework_TestCase")){
-		echo $error_message;
-		exit(1);
-	}
+if(!$exists){
+	echo $error_message;
+	exit(1);
 }
+
+// $ composer global require "phpunit/phpunit=4.8.*"
+require("$dir/$autoload");
 
 define('PHPUNIT10PLUS', class_exists('PHPUnit\Runner\Version') && version_compare(\PHPUnit\Runner\Version::id(), '10.0.0', '>='));
 
@@ -165,69 +144,64 @@ if(isset($arguments["c"]) || isset($arguments["check-dependencies"])){
 }
 
 
-if(PHPUNIT2){
-	eval("class tc_super_base extends PHPUnit2_Framework_TestCase{ }");
-	eval("class TcSuperBase extends PHPUnit2_Framework_TestCase{ }");
-}else{
-	if(!class_exists('PHPUnit\Framework\TestCase') && !class_exists('PHPUnit_Framework_TestCase')){
-		echo $error_message;
-		exit(1);
-	}
-	$_base_class = class_exists('PHPUnit\Framework\TestCase') ? 'PHPUnit\Framework\TestCase' : 'PHPUnit_Framework_TestCase';
-	eval("class __TcCheck extends $_base_class{ }");
-	$_tc_check = new __TcCheck("__TcCheck");
-	$_methods_def = '';
-	$_get_name_method = method_exists($_tc_check,"getName") ? "getName" : "name";
-	if(PHP_VERSION_ID>=70100){
-		$_methods_def .= '
-			function setUp():void{
-				$GLOBALS["_TEST"]["NAME"] = $this->'.$_get_name_method.'();
-				$this->_setUp();
-			}
-			function tearDown():void{
-				$this->_tearDown();
-			}
-		';
-	}else{
-		$_methods_def .= '
-			function setUp(){
-				$GLOBALS["_TEST"]["NAME"] = $this->'.$_get_name_method.'();
-				$this->_setUp();
-			}
-			function tearDown(){
-				$this->_tearDown();
-			}
-		';
-	}
-	$_methods_def .= '	
-		function _setUp(){
+if(!class_exists('PHPUnit\Framework\TestCase') && !class_exists('PHPUnit_Framework_TestCase')){
+	echo $error_message;
+	exit(1);
+}
+$_base_class = class_exists('PHPUnit\Framework\TestCase') ? 'PHPUnit\Framework\TestCase' : 'PHPUnit_Framework_TestCase';
+eval("class __TcCheck extends $_base_class{ }");
+$_tc_check = new __TcCheck("__TcCheck");
+$_methods_def = '';
+$_get_name_method = method_exists($_tc_check,"getName") ? "getName" : "name";
+if(PHP_VERSION_ID>=70100){
+	$_methods_def .= '
+		function setUp():void{
+			$GLOBALS["_TEST"]["NAME"] = $this->'.$_get_name_method.'();
+			$this->_setUp();
 		}
-		function _tearDown(){
+		function tearDown():void{
+			$this->_tearDown();
 		}
 	';
-	if(!method_exists($_tc_check,"assertStringContains")){
-		$_methods_def .= '
-			function assertStringContains($needle, $haystack, $message = ""){
-				return $this->assertTrue(strpos($haystack, $needle) !== false, $message);
-			}
-			function assertStringNotContains($needle, $haystack, $message = ""){
-				return $this->assertTrue(strpos($haystack, $needle) === false, $message);
-			}
-		';
-	}
-	if(!method_exists($_tc_check,"assertContains")){
-		$_methods_def .= '
-			function assertContains($needle, $haystack, $message = ""){
-				return $this->assertStringContains($needle, $haystack, $message);
-			}
-			function assertNotContains($needle, $haystack, $message = ""){
-				return $this->assertStringNotContains($needle, $haystack, $message);
-			}
-		';
-	}
-	eval("class tc_super_base extends $_base_class{ $_methods_def }");
-	eval("class TcSuperBase extends $_base_class{ $_methods_def }");
+}else{
+	$_methods_def .= '
+		function setUp(){
+			$GLOBALS["_TEST"]["NAME"] = $this->'.$_get_name_method.'();
+			$this->_setUp();
+		}
+		function tearDown(){
+			$this->_tearDown();
+		}
+	';
 }
+$_methods_def .= '
+	function _setUp(){
+	}
+	function _tearDown(){
+	}
+';
+if(!method_exists($_tc_check,"assertStringContains")){
+	$_methods_def .= '
+		function assertStringContains($needle, $haystack, $message = ""){
+			return $this->assertTrue(strpos($haystack, $needle) !== false, $message);
+		}
+		function assertStringNotContains($needle, $haystack, $message = ""){
+			return $this->assertTrue(strpos($haystack, $needle) === false, $message);
+		}
+	';
+}
+if(!method_exists($_tc_check,"assertContains")){
+	$_methods_def .= '
+		function assertContains($needle, $haystack, $message = ""){
+			return $this->assertStringContains($needle, $haystack, $message);
+		}
+		function assertNotContains($needle, $haystack, $message = ""){
+			return $this->assertStringNotContains($needle, $haystack, $message);
+		}
+	';
+}
+eval("class tc_super_base extends $_base_class{ $_methods_def }");
+eval("class TcSuperBase extends $_base_class{ $_methods_def }");
 
 $tests_to_execute = []; // list of ["dir" => ..., "file" => ...]
 
@@ -356,24 +330,6 @@ function _test_runner($filename,$DIR){
 		return;
 	}
 
-	if(PHPUNIT2){
-
-		$timer  = new Benchmark_Timer;
-		$printer = new PHPUnit2_TextUI_ResultPrinter;
-
-		$suite  = new PHPUnit2_Framework_TestSuite(
-			new ReflectionClass($classname)
-		);
-
-		$timer->start();
-		$result = $suite->run();
-		$timer->stop();
-		$printer->printResult($result, $timer->timeElapsed());
-
-		return $result;
-
-	}
-	
 	if(PHPUNIT10PLUS){
 
 		\PHPUnit\Event\Facade::emitter()->applicationStarted();
