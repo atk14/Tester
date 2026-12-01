@@ -28,4 +28,12 @@ class TcTester extends TcBase {
 
 		$this->assertEquals("_setUp() called",$this->message);
 	}
+
+	function test_name(){
+		$this->assertEquals("test_name",$GLOBALS["_TEST"]["NAME"]);
+	}
+
+	function test_name2(){
+		$this->assertEquals("test_name2",$GLOBALS["_TEST"]["NAME"]);
+	}
 }
