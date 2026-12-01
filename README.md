@@ -76,6 +76,11 @@ You can also run a specific test case or a subset of test cases:
     $ run_unit_tests tc_first_test_case
     $ run_unit_tests tc_first_test_case tc_strings
 
+To run only selected test method(s) of a file, append `::method_name` (comma-separated for several methods):
+
+    $ run_unit_tests tc_first_test_case.php::test_sum
+    $ run_unit_tests tc_first_test_case.php::test_sum,test_multiplication
+
 Or point `run_unit_tests` at a subdirectory:
 
     $ run_unit_tests path/to/test/

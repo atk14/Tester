@@ -29,6 +29,13 @@ Run multiple specific test cases:
 cd test && ../bin/run_unit_tests tc_test_case_1 tc_test_case_2
 ```
 
+Run only selected test method(s) of a file by appending `::method_name` (comma-separated for several):
+
+```
+cd test && ../bin/run_unit_tests tc_tester.php::test_name
+cd test && ../bin/run_unit_tests tc_tester.php::test_name,test_name2
+```
+
 Check that PHPUnit is installed/discoverable without running tests:
 
 ```
@@ -58,6 +65,7 @@ There is no separate lint/build step — `composer.json` has empty `require-dev`
 5. **Execution strategy — single vs. multiple test files**: if only one test file is being run, it executes in-process (so a single file's `exit()` calls, output, and `$_TEST` global behave predictably). If more than one file is selected, the script **re-invokes itself via `passthru()` once per file**, each in its own subprocess — this isolates test cases from each other (global state, defined constants, `exit()` calls in one file can't corrupt another) and aggregates exit codes.
 6. **Per-PHPUnit-version test runner (`_test_runner()`)**: contains two separate code paths for actually building a `TestSuite`/`TestResult`/printer and running it — one for PHPUnit 10+ (using the new `Facade`/`Configuration\Builder`/`TestRunner`/`ShellExitCodeCalculator` event-driven API), and one for everything older (PHPUnit 4–9, via `PHPUnit_Framework_TestSuite`/`PHPUnit\Framework\TestSuite` and listener-based `TestResult`). Each returns an object responding to `wasSuccessful()` so the rest of the script doesn't need to know which path was taken.
 7. **Lifecycle naming**: test cases use `_setUp()`/`_tearDown()` (not PHPUnit's `setUp()`/`tearDown()`) — these are the user-overridable hooks; the generated base class's own `setUp()`/`tearDown()` call them internally. This indirection is what keeps user test code decoupled from PHPUnit's changing lifecycle method signatures across versions.
+8. **Method-level filtering**: `soubor.php::method_a,method_b` is parsed off the CLI argument early (before dir/file splitting) and threaded through `$tests_to_execute[]["methods"]` into `_test_runner($filename,$DIR,$methods)`. It's implemented via PHPUnit's own name-filter mechanism rather than a custom one — `--filter` passed into `Configuration\Builder` for PHPUnit 10+, or `TestSuite::injectFilter()` with `Runner\Filter\Factory` + `NameFilterIterator` (namespaced) / `PHPUnit_Runner_Filter_Factory` + `PHPUnit_Runner_Filter_Test` (PHPUnit 4–5) for everything older. The regex is anchored (`_method_filter_regex()`) so one method name can't accidentally match another with a shared prefix. When re-invoking itself via `passthru()` for multi-file runs, the `::methods` suffix is re-appended to the filename so the child process re-parses it the same way.
 
 ### Test suite structure (`test/`)
 
